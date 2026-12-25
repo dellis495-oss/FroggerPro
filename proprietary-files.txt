@@ -1191,7 +1191,8 @@ vendor/lib64/libqtiidentitycredential.so
 #vendor/bin/ipacm
 vendor/bin/ipacm-diag
 vendor/etc/init/ipacm-diag.rc
-vendor/etc/init/ipacm.rc
+# ipacm, ipacm.rc and IPACM_*.xml are built from hardware/qcom-caf/sm8750/data-ipa-cfg-mgr.
+#vendor/etc/init/ipacm.rc
 #vendor/etc/IPACM_cfg.xml
 #vendor/lib64/libipanat.so
 #vendor/lib64/libnetfilter_conntrack.so

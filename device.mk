@@ -255,6 +255,23 @@ PRODUCT_VENDOR_PROPERTIES += persist.radio.multisim.config=dsds
 # Keep LTE and NR enabled on both slots after a clean install.
 PRODUCT_SYSTEM_PROPERTIES += ro.telephony.default_network=26,26
 
+# IPA connection manager for mobile data offload and tethering, built from CAF source.
+PRODUCT_SOONG_NAMESPACES += hardware/qcom-caf/sm8750/data-ipa-cfg-mgr
+PRODUCT_PACKAGES += \
+    ipacm \
+    IPACM_cfg.xml \
+    IPACM_Filter_cfg.xml
+
+# Stock data and radio defaults that the vendor blobs read. dpm.vndr.feature starts vendor.dpmd.
+PRODUCT_VENDOR_PROPERTIES += \
+    persist.vendor.data.mutualex.mode=wifipreferred \
+    persist.vendor.dpm.vndr.feature=11 \
+    persist.vendor.radio.apm_sim_not_pwdn=1 \
+    persist.vendor.radio.custom_ecc=1 \
+    persist.vendor.radio.enableadvancedscan=true \
+    persist.vendor.radio.procedure_bytes=SKIP \
+    persist.vendor.radio.sib16_support=1
+
 # Active stock AIDL radio declarations; nested qspa fragments are not a substitute.
 # Stock standard AIDL radio VINTF fragments
 PRODUCT_PACKAGES += \
