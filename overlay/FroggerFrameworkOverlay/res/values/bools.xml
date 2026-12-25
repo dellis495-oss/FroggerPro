@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <bool name="config_showNavigationBar">true</bool>
+
+    <!-- IMS: the device supports VoLTE, video calling, and Wi-Fi calling (Qualcomm IMS). -->
+    <bool name="config_device_volte_available">true</bool>
+    <bool name="config_device_vt_available">true</bool>
+    <bool name="config_device_wfc_ims_available">true</bool>
+
+    <!-- UDFPS: keep panel at 120 Hz instead of boosting to 144 Hz so LHBM activates immediately. -->
+    <bool name="config_ignoreUdfpsVote">true</bool>
+
+    <!-- OLED panel Doze / Always-On Display and burn-in protection. -->
+    <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
+    <bool name="config_enableBurnInProtection">true</bool>
 </resources>

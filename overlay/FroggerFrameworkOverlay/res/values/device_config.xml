@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <integer name="config_num_physical_slots">2</integer>
-    <integer name="config_defaultRefreshRate">0</integer>
-    <integer name="config_defaultPeakRefreshRate">144</integer>
+    <!-- Locked at 120 Hz: Nothing's display driver only enters under-display fingerprint
+         high-brightness mode (LHBM) at 120 fps, avoiding 144 -> 120 fps UDFPS timeouts. -->
+    <integer name="config_defaultRefreshRate">120</integer>
+    <integer name="config_defaultPeakRefreshRate">120</integer>
 </resources>

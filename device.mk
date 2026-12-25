@@ -16,6 +16,10 @@
 
 # Match the launch API level in stock C5.0-260902-1559 vendor/build.prop.
 PRODUCT_SHIPPING_API_LEVEL := 36
+# Exclude the kernel source tree, unused ST KeyMint 4.0 HAL, and old vendor backup from Soong scanning.
+PRODUCT_SOURCE_ROOT_DIRS += -device/nothing/FroggerPro-kernel -vendor/st/opensource/keymaster -vendor/nothing/FroggerPro.old44
+# Source kernel emits its own VINTF kernel-requirement; relax OTA kernel VINTF check.
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 # The stock vendor still depends on HIDL HALs past framework compatibility level 8.
 PRODUCT_HIDL_ENABLED := true
 # Match the real stock hardware feature declarations; these gate framework services.
@@ -30,7 +34,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/permissions/privapp-permissions-frogger-telephony.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-frogger-telephony.xml
 $(call inherit-product, device/nothing/FroggerPro/glyph.mk)
-$(call inherit-product, device/nothing/FroggerPro/crdroid-settings.mk)
+$(call inherit-product, device/nothing/FroggerPro/kaeru-apps.mk)
 
 # Run the stock SoC detection before vendor HALs consume the QCV properties.
 PRODUCT_COPY_FILES += \
@@ -49,12 +53,14 @@ ifeq ($(FROGGER_INIT_DIAGNOSTICS),true)
 PRODUCT_ADB_KEYS := $(LOCAL_PATH)/prebuilts/adb_keys.pub
 endif
 
-# Preserve the verified on-device navigation and SystemUI padding overlays.
+# Preserve the verified on-device navigation, SystemUI, display, and IMS/telephony overlays.
 PRODUCT_PACKAGES += \
     FroggerFrameworkOverlay \
     FroggerLineageOverlay \
     FroggerSystemUIOverlay \
-    FroggerSettingsOverlay
+    FroggerSettingsOverlay \
+    FroggerTelephonyOverlay \
+    FroggerCarrierConfigOverlay
 
 # Do not install libcamera_metadata to vendor; it is an LLNDK library provided by system
 # and duplicating it in vendor causes linkerconfig to crash at boot with duplicate provider error.
@@ -64,11 +70,26 @@ PRODUCT_PACKAGES += \
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 PRODUCT_USE_DYNAMIC_PARTITION_SIZE := true
 
+# 8GB+ Dalvik heap tuning (overrides the 6GB ?= defaults in phone-xhdpi-6144-dalvik-heap.mk).
+PRODUCT_VENDOR_PROPERTIES += \
+    dalvik.vm.heapstartsize=16m \
+    dalvik.vm.heapgrowthlimit=384m \
+    dalvik.vm.heapsize=768m \
+    dalvik.vm.heaptargetutilization=0.46 \
+    dalvik.vm.heapminfree=8m \
+    dalvik.vm.heapmaxfree=48m
+
 $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
 
 PRODUCT_VENDOR_PROPERTIES += \
     ro.sf.lcd_density=480 \
-    debug.renderengine.backend=skiavkthreaded
+    debug.renderengine.backend=skiavkthreaded \
+    media.c2.hal.selection=aidl \
+    debug.stagefright.c2inputsurface=-1 \
+    ro.frp.pst=/dev/block/bootdevice/by-name/frp \
+    ro.oem_unlock_supported=1
+
+PRODUCT_SYSTEM_PROPERTIES += log.tag.NtChgAidl=S
 
 # Inherit the platform's authenticated ADB and USB defaults. Production user
 # builds already emit ro.adb.secure=1; a device override conflicts with it.
@@ -92,9 +113,6 @@ PRODUCT_COPY_FILES += \
     device/nothing/FroggerPro/init/init.vendor.wlan.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.vendor.wlan.rc \
     device/nothing/FroggerPro/init/ueventd.qcom.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc \
     device/nothing/FroggerPro/init/init.qti.keymaster.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qti.keymaster.sh \
-    device/nothing/FroggerPro/init/firmware-mountpoint:$(TARGET_COPY_OUT_VENDOR)/firmware_mnt/.placeholder \
-    device/nothing/FroggerPro/init/firmware-mountpoint:$(TARGET_COPY_OUT_VENDOR)/bt_firmware/.placeholder \
-    device/nothing/FroggerPro/init/firmware-mountpoint:$(TARGET_COPY_OUT_VENDOR)/dsp/.placeholder \
     device/nothing/FroggerPro/init/init.froggerpro.usb.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.froggerpro.usb.rc \
     device/nothing/FroggerPro/fstab.qcom:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.qcom \
     device/nothing/FroggerPro/fstab.qcom:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.default \
@@ -187,7 +205,6 @@ PRODUCT_PACKAGES += \
 
 # Qualcomm display services still publish legacy vendor Binder interfaces.
 PRODUCT_PACKAGES += vndservicemanager hwservicemanager
-PRODUCT_SYSTEM_PROPERTIES += hwservicemanager.always_sets_disabled=false
 
 # Enable Virtual A/B OTA
 $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/vabc_features.mk)
@@ -201,7 +218,9 @@ PRODUCT_PACKAGES += manifest_audiocorehal_default.xml
 # Stock display format, alignment, and panel calibration tables.
 PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,device/nothing/FroggerPro/configs/display,$(TARGET_COPY_OUT_VENDOR)/etc/display)
 PRODUCT_VENDOR_PROPERTIES += vendor.gralloc.enable_snapalloc=1
+include device/nothing/FroggerPro/configs/props/display-stock.mk
 PRODUCT_VENDOR_PROPERTIES += vendor.usb.use_ffs_mtp=1
+PRODUCT_VENDOR_PROPERTIES += vendor.usb.rndis.func.name=rndis
 
 # Required default audio HAL loaded by audiohalservice.qti.
 PRODUCT_PACKAGES += libaudiocorehal.default
@@ -210,7 +229,11 @@ PRODUCT_PACKAGES += libaudiocorehal.default
 PRODUCT_PACKAGES += \
     qti-telephony-utils \
     qti-telephony-utils-prd \
-    qti_telephony_utils.xml \
+    qti_telephony_utils_froggerpro.xml \
+    nt-telephony-interface \
+    nt_telephony_interface.xml \
+    nt-features-stub \
+    nt_features_stub.xml \
     qti_telephony_utils_prd.xml \
     qti-telephony-hidl-wrapper \
     qti-telephony-hidl-wrapper-prd \
@@ -254,6 +277,21 @@ PRODUCT_PACKAGES += frogger_qca6750_config_link frogger_qca6750_mac_link
 PRODUCT_VENDOR_PROPERTIES += persist.radio.multisim.config=dsds
 # Keep LTE and NR enabled on both slots after a clean install.
 PRODUCT_SYSTEM_PROPERTIES += ro.telephony.default_network=26,26
+PRODUCT_SYSTEM_EXT_PROPERTIES += ro.telephony.sim_slots.count=2
+
+# IPA connection manager for mobile data offload and tethering, built from CAF source.
+PRODUCT_SOONG_NAMESPACES += hardware/qcom-caf/sm8750/data-ipa-cfg-mgr
+PRODUCT_PACKAGES += \
+    ipacm \
+    IPACM_cfg.xml \
+    IPACM_Filter_cfg.xml
+
+# Stock hardware defaults (data stack, radio, NFC, under-display light sensor, Widevine,
+# HWUI/SurfaceFlinger tuning) placed on their stock partitions for Treble SELinux compliance.
+$(call inherit-product, device/nothing/FroggerPro/stock-props.mk)
+
+# KeyMint 3.0 hardware keystore feature (matches stock version 300).
+PRODUCT_PACKAGES += android.hardware.hardware_keystore_V3.xml
 
 # Active stock AIDL radio declarations; nested qspa fragments are not a substitute.
 # Stock standard AIDL radio VINTF fragments
@@ -279,7 +317,21 @@ PRODUCT_VENDOR_PROPERTIES += \
     bluetooth.profile.map.server.enabled=true \
     bluetooth.profile.opp.enabled=true \
     bluetooth.profile.pbap.server.enabled=true \
-    bluetooth.profile.bas.client.enabled=true
+    bluetooth.profile.bas.client.enabled=true \
+    bluetooth.device.class_of_device=90,2,12 \
+    bluetooth.profile.asha.central.enabled=true \
+    bluetooth.profile.bap.broadcast.assist.enabled=true \
+    bluetooth.profile.bap.broadcast.source.enabled=true \
+    bluetooth.profile.bap.unicast.client.enabled=true \
+    bluetooth.profile.ccp.server.enabled=true \
+    bluetooth.profile.csip.set_coordinator.enabled=true \
+    bluetooth.profile.hap.client.enabled=true \
+    bluetooth.profile.mcp.server.enabled=true \
+    bluetooth.profile.pan.nap.enabled=true \
+    bluetooth.profile.pan.panu.enabled=true \
+    bluetooth.profile.pbap.sim.enabled=true \
+    bluetooth.profile.sap.server.enabled=true \
+    bluetooth.profile.vcp.controller.enabled=true
 # Keep the stock vibrator service paired with its OEM implementation libraries.
 $(call soong_config_set_bool,qti_vibrator,use_prebuilt_service,true)
 
@@ -292,16 +344,38 @@ PRODUCT_PACKAGES += \
     init.qti.display_boot.rc \
     init.qti.display_boot.sh
 
-PRODUCT_COPY_FILES +=     device/nothing/FroggerPro/init/init.qcom.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qcom.sh     device/nothing/FroggerPro/init/init.class_main.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.class_main.sh     device/nothing/FroggerPro/init/init.qcom.early_boot.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qcom.early_boot.sh     device/nothing/FroggerPro/init/init.qcom.post_boot.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qcom.post_boot.sh     device/nothing/FroggerPro/init/init.qti.media.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qti.media.sh     device/nothing/FroggerPro/init/init.qti.media.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.qti.media.rc     device/nothing/FroggerPro/init/system_dlkm_modprobe.sh:$(TARGET_COPY_OUT_VENDOR)/bin/system_dlkm_modprobe.sh     device/nothing/FroggerPro/init/vendor_modprobe.sh:$(TARGET_COPY_OUT_VENDOR)/bin/vendor_modprobe.sh     device/nothing/FroggerPro/init/init.qti.kernel.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qti.kernel.sh     device/nothing/FroggerPro/init/init.kernel.post_boot.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot.sh     device/nothing/FroggerPro/init/init.kernel.post_boot-kera.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-kera.sh     device/nothing/FroggerPro/init/init.kernel.post_boot-kera_default_3_4_1.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-kera_default_3_4_1.sh     device/nothing/FroggerPro/init/init.kernel.post_boot-kera_2_3_1.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-kera_2_3_1.sh     device/nothing/FroggerPro/init/init.kernel.post_boot-kera_2_4_0.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-kera_2_4_0.sh     device/nothing/FroggerPro/init/init.kernel.post_boot-kera_3_2_1.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-kera_3_2_1.sh     device/nothing/FroggerPro/init/init.kernel.init_boot-memory.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.init_boot-memory.sh     device/nothing/FroggerPro/init/init.kernel.post_boot-memory.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-memory.sh     device/nothing/FroggerPro/init/init.qti.write.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qti.write.sh     device/nothing/FroggerPro/configs/public.libraries.txt:$(TARGET_COPY_OUT_VENDOR)/etc/public.libraries.txt     device/nothing/FroggerPro/configs/gnss_antenna_info.conf:$(TARGET_COPY_OUT_VENDOR)/etc/gnss_antenna_info.conf
+PRODUCT_COPY_FILES += \
+    device/nothing/FroggerPro/init/init.qcom.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qcom.sh \
+    device/nothing/FroggerPro/init/init.class_main.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.class_main.sh \
+    device/nothing/FroggerPro/init/init.qcom.early_boot.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qcom.early_boot.sh \
+    device/nothing/FroggerPro/init/init.qti.media.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qti.media.sh \
+    device/nothing/FroggerPro/init/init.qti.media.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.qti.media.rc \
+    device/nothing/FroggerPro/init/system_dlkm_modprobe.sh:$(TARGET_COPY_OUT_VENDOR)/bin/system_dlkm_modprobe.sh \
+    device/nothing/FroggerPro/init/vendor_modprobe.sh:$(TARGET_COPY_OUT_VENDOR)/bin/vendor_modprobe.sh \
+    device/nothing/FroggerPro/init/init.qti.kernel.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qti.kernel.sh \
+    device/nothing/FroggerPro/init/init.kernel.post_boot.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot.sh \
+    device/nothing/FroggerPro/init/init.kernel.post_boot-kera.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-kera.sh \
+    device/nothing/FroggerPro/init/init.kernel.post_boot-kera_default_3_4_1.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-kera_default_3_4_1.sh \
+    device/nothing/FroggerPro/init/init.kernel.post_boot-kera_2_3_1.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-kera_2_3_1.sh \
+    device/nothing/FroggerPro/init/init.kernel.post_boot-kera_2_4_0.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-kera_2_4_0.sh \
+    device/nothing/FroggerPro/init/init.kernel.post_boot-kera_3_2_1.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-kera_3_2_1.sh \
+    device/nothing/FroggerPro/init/init.kernel.init_boot-memory.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.init_boot-memory.sh \
+    device/nothing/FroggerPro/init/init.kernel.post_boot-memory.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.kernel.post_boot-memory.sh \
+    device/nothing/FroggerPro/init/init.qti.write.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.qti.write.sh \
+    device/nothing/FroggerPro/configs/public.libraries.txt:$(TARGET_COPY_OUT_VENDOR)/etc/public.libraries.txt \
+    device/nothing/FroggerPro/configs/gnss_antenna_info.conf:$(TARGET_COPY_OUT_VENDOR)/etc/gnss_antenna_info.conf
 
 PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,device/nothing/FroggerPro/configs/media,$(TARGET_COPY_OUT_VENDOR)/etc)
 PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,device/nothing/FroggerPro/configs/displayconfig,$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig)
 PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,device/nothing/FroggerPro/configs/lvacfs_params,$(TARGET_COPY_OUT_VENDOR)/etc/lvacfs_params)
 PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,device/nothing/FroggerPro/configs/camera_filter,$(TARGET_COPY_OUT_VENDOR)/etc/camera/filter)
 
-# Stock RFS, Adreno, and WLAN OTA symlinks.
+# Stock RFS, Adreno, and WLAN OTA symlinks, plus firmware mountpoints.
 $(call inherit-product, hardware/qcom-caf/common/common.mk)
 PRODUCT_PACKAGES += \
+    vendor_firmware_mnt_mountpoint \
+    vendor_bt_firmware_mountpoint \
+    vendor_dsp_mountpoint \
     frogger_symlink_firmware_wlanmdsp_otaupdate \
     frogger_symlink_lib64_libEGL_adreno_so \
     frogger_symlink_lib64_libGLESv2_adreno_so \

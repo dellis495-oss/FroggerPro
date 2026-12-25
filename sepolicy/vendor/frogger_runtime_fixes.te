@@ -1,0 +1,45 @@
+# Runtime SELinux rules for FroggerPro hardware under Enforcing mode.
+
+# Camera: Nothing's private camera node (init.qcom.rc: chown system camera, 0660).
+type vendor_frogger_nt_cam_device, dev_type;
+allow hal_camera_default vendor_frogger_nt_cam_device:chr_file rw_file_perms;
+
+# Nothing camera HAL: Qualcomm camera properties and the ntfeature table.
+get_prop(vendor_hal_camera_default, vendor_camera_prop)
+get_prop(vendor_hal_camera_default, camera_config_prop)
+allow { vendor_hal_camera_default vendor_stability_default } vendor_frogger_ntfeature:file r_file_perms;
+
+# Face (facsvc) and Lights HAL walk /mnt/vendor (persist calibration); facsvc also walks /dev/block.
+allow facsvc mnt_vendor_file:dir search;
+allow facsvc block_device:dir search;
+allow hal_light_default mnt_vendor_file:dir search;
+
+# Nothing charger HAL reads /proc/charger/{usb_real_type,chg_data_id} and writes scenario_fcc.
+type vendor_frogger_charger_proc, fs_type, proc_type;
+r_dir_file(vendor_hal_charge_default, vendor_frogger_charger_proc)
+allow vendor_hal_charge_default vendor_frogger_charger_proc:file write;
+
+# PowerStats HAL reads /sys/module/qcom_stats/{rpmh_stats/nt_master_stats,soc_sleep/nt_rpmh_stats}.
+type vendor_frogger_power_stats_sysfs, fs_type, sysfs_type;
+r_dir_file(hal_power_stats_default, vendor_frogger_power_stats_sysfs)
+
+# Silence harmless probes.
+dontaudit hal_matrix_leds_default kmsg_device:chr_file write;
+dontaudit vendor_hal_charge_default kmsg_device:chr_file { getattr write };
+dontaudit hal_audio_default debugfs:dir read;
+dontaudit kernel self:capability { dac_read_search dac_override };
+dontaudit hal_face_default log_tag_prop:property_service set;
+
+# Awinic AW86927 RichTap haptics (/dev/aw86927_haptic, /proc/haptic, persist/haptic/cali_data).
+type vendor_frogger_haptic_device, dev_type;
+allow hal_vibrator_default vendor_frogger_haptic_device:chr_file rw_file_perms;
+type vendor_frogger_haptic_proc, fs_type, proc_type;
+allow hal_vibrator_default vendor_frogger_haptic_proc:dir search;
+allow hal_vibrator_default vendor_frogger_haptic_proc:file rw_file_perms;
+allow hal_vibrator_default vendor_persist_haptics_file:file rw_file_perms;
+
+# Qualcomm camera HAL walks /mnt/vendor (persist calibration).
+allow hal_camera_default mnt_vendor_file:dir search;
+
+# Silence harmless non-vendor property probes by vendor HALs.
+dontaudit { hal_fingerprint_default hal_face_default vendor_hal_camera_default } default_prop:file read;

@@ -1,3 +1,4 @@
 <resources>
     <bool name="config_face_enroll_hal_owns_camera">true</bool>
+    <bool name="config_show_smooth_display">true</bool>
 </resources>

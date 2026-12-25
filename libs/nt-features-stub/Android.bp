@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Stand-in for com.nothing.NtFeaturesUtils, referenced by prebuilt qcrilmsgtunnel
+// (com.qti.phone) when the modem sends RF/RBRX indications.
+
+java_library {
+    name: "nt-features-stub",
+    srcs: ["src/**/*.java"],
+    sdk_version: "system_current",
+    system_ext_specific: true,
+    installable: true,
+}
+
+prebuilt_etc {
+    name: "nt_features_stub.xml",
+    src: "nt_features_stub.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}

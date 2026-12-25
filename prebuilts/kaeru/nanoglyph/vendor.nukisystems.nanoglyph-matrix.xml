@@ -1,0 +1,11 @@
+<!--
+    Input:
+        device/nothing/FroggerPro/prebuilts/kaeru/vendor.nukisystems.nanoglyph-matrix.xml
+-->
+<manifest version="9.0" type="device">
+    <hal format="aidl">
+        <name>vendor.nukisystems.nanoglyph</name>
+        <fqname>IMatrixLeds/default</fqname>
+        <fqname>IRedLed/default</fqname>
+    </hal>
+</manifest>
