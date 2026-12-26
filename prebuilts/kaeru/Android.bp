@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: Apache-2.0
+
+cc_prebuilt_library_shared {
+    name: "vendor.nukisystems.nanoglyph-V1-ndk",
+    owner: "nukisystems",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["nanoglyph/vendor.nukisystems.nanoglyph-V1-ndk.so"],
+    shared_libs: [
+        "libbinder_ndk",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+    strip: {
+        none: true,
+    },
+}
+
+cc_prebuilt_binary {
+    name: "vendor.nukisystems.nanoglyph.matrix-service",
+    owner: "nukisystems",
+    vendor: true,
+    relative_install_path: "hw",
+    compile_multilib: "64",
+    srcs: ["nanoglyph/vendor.nukisystems.nanoglyph.matrix-service"],
+    init_rc: ["nanoglyph/vendor.nukisystems.nanoglyph.matrix-service.rc"],
+    vintf_fragments: ["nanoglyph/vendor.nukisystems.nanoglyph-matrix.xml"],
+    shared_libs: [
+        "libbase",
+        "liblog",
+        "libbinder_ndk",
+        "vendor.nukisystems.nanoglyph-V1-ndk",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+    strip: {
+        none: true,
+    },
+}
+
+cc_prebuilt_library_shared {
+    name: "libstfaceunlockppl",
+    owner: "nothing",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["face/libstfaceunlockppl.so"],
+    shared_libs: [
+        "liblog",
+        "libm",
+        "libc",
+        "libdl",
+    ],
+    strip: {
+        none: true,
+    },
+}
+
+cc_prebuilt_binary {
+    name: "android.hardware.biometrics.face-service.noth",
+    owner: "nothing",
+    vendor: true,
+    relative_install_path: "hw",
+    compile_multilib: "64",
+    srcs: ["face/android.hardware.biometrics.face-service.noth"],
+    init_rc: ["face/android.hardware.biometrics.face-service.noth.rc"],
+    vintf_fragments: ["face/android.hardware.biometrics.face-service.noth.xml"],
+    shared_libs: [
+        "libbinder_ndk",
+        "libstfaceunlockppl",
+        "liblog",
+        "libui",
+        "libcamera2ndk_vendor",
+        "libmediandk",
+        "libnativewindow",
+        "libutils",
+        "libhidlbase",
+        "libc++",
+        "libc",
+        "libm",
+        "libdl",
+    ],
+    strip: {
+        none: true,
+    },
+}

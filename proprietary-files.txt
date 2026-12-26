@@ -1191,7 +1191,8 @@ vendor/lib64/libqtiidentitycredential.so
 #vendor/bin/ipacm
 vendor/bin/ipacm-diag
 vendor/etc/init/ipacm-diag.rc
-vendor/etc/init/ipacm.rc
+# ipacm, ipacm.rc, vendor.qti.hardware.tetheroffload.service.xml and IPACM_*.xml are built from hardware/qcom-caf/sm8750/data-ipa-cfg-mgr.
+#vendor/etc/init/ipacm.rc
 #vendor/etc/IPACM_cfg.xml
 #vendor/lib64/libipanat.so
 #vendor/lib64/libnetfilter_conntrack.so
@@ -1281,6 +1282,7 @@ vendor/etc/libnfc-hal-st-felica.conf
 vendor/etc/libnfc-hal-st.conf
 vendor/etc/libnfc-hal-st21.conf
 vendor/etc/libnfc-nci-felica.conf
+vendor/etc/libnfc-nci.conf
 # PASR
 vendor/bin/hw/vendor.qti.memory.pasrmanager-service
 vendor/etc/init/vendor.qti.memory.pasrmanager-service.rc
@@ -1561,6 +1563,8 @@ system_ext/lib64/com.qualcomm.qti.uceservice@2.2.so
 system_ext/lib64/com.qualcomm.qti.uceservice@2.3.so
 system_ext/lib64/lib-imsvideocodec.so
 system_ext/lib64/lib-imsvt.so
+system_ext/lib64/libSurfaceUtil_jni.so
+system_ext/lib64/libimsmedia_jni.so
 system_ext/lib64/lib-imsvtextutils.so
 system_ext/lib64/lib-imsvtutils.so
 system_ext/lib64/vendor.qti.ImsRtpService-V2-ndk.so
@@ -2560,7 +2564,8 @@ vendor/etc/vintf/manifest/vendor.qti.hardware.c2pa-aidl-service.xml
 vendor/etc/vintf/manifest/vendor.qti.hardware.hexlp-service.xml
 vendor/etc/vintf/manifest/vendor.qti.hardware.lights.service.xml
 #vendor/etc/vintf/manifest/vendor.qti.hardware.minkipcbinder-service.xml
-vendor/etc/vintf/manifest/vendor.qti.hardware.tetheroffload.service.xml
+# Built by source ipacm (hardware/qcom-caf/sm8750/data-ipa-cfg-mgr).
+#vendor/etc/vintf/manifest/vendor.qti.hardware.tetheroffload.service.xml
 vendor/etc/vintf/manifest/vendor.qti.ims.imscmaidlservice.xml
 vendor/etc/vintf/manifest/vendor.qti.ims.uceaidlservice.xml
 # Source service provides this VINTF manifest: vendor/etc/vintf/manifest/vendor.qti.qspa-service.xml
@@ -3417,6 +3422,7 @@ vendor/etc/init/vendor.qti.audio-adsprpc-service.rc:vendor/etc/init/vendor.qti.a
 
 # Qualcomm OEM hook shared Java library and its transitive utility bindings
 system_ext/framework/qcrilhook.jar
+system_ext/framework/nt-telephony-interface.jar
 system_ext/etc/permissions/qcrilhook.xml
 
 # Matched OEM audio core, consumed by source-namespace preferred prebuilts.

@@ -1,0 +1,4 @@
+# Allow Lineage Charging Control HAL to toggle Nothing's /proc/charger/usb_charger_en node.
+# Type vendor_frogger_charger_proc is declared in frogger_runtime_fixes.te.
+allow hal_lineage_health_default vendor_frogger_charger_proc:dir search;
+allow hal_lineage_health_default vendor_frogger_charger_proc:file rw_file_perms;

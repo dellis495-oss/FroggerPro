@@ -32,41 +32,113 @@ BOARD_BOOT_HEADER_VERSION := 4
 BOARD_INIT_BOOT_HEADER_VERSION := 4
 BOARD_KERNEL_PAGESIZE := 4096
 
-# Keep the matched stock DTB/DTBO pair during source-kernel bring-up.
+# Kernel built from source (Linux 6.6 + techpack modules + merged kera DTB/DTBO).
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
-BOARD_PREBUILT_DTBIMAGE_DIR := $(DEVICE_PATH)/prebuilts/dtb
-
-# Kernel built from source
-BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom androidboot.load_modules_parallel=true androidboot.usbcontroller=a600000.dwc3 androidboot.serialconsole=0 firmware_class.path=/vendor/firmware,/vendor/firmware_mnt/image,/firmware/image log_buf_len=1M nosoftlockup sysctl.kernel.firmware_config.force_sysfs_fallback=1
+BOARD_KERNEL_CMDLINE := firmware_class.path=/vendor/firmware,/vendor/firmware_mnt/image,/firmware/image log_buf_len=1M nosoftlockup sysctl.kernel.firmware_config.force_sysfs_fallback=1
 FROGGER_INIT_DIAGNOSTICS ?= false
 ifeq ($(FROGGER_INIT_DIAGNOSTICS),true)
-BOARD_KERNEL_CMDLINE += androidboot.frogger.init_log=1
+BOARD_BOOTCONFIG += androidboot.frogger.init_log=1
 endif
 BOARD_KERNEL_BASE := 0x00000000
 BOARD_KERNEL_IMAGE_NAME := Image
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
 TARGET_KERNEL_VERSION := 6.6
 TARGET_KERNEL_CLANG_VERSION := r563880c
-# Default to the boot-verified kernel and its matching modules.
-FROGGER_KERNEL_PROFILE ?= working
-ifeq ($(FROGGER_KERNEL_PROFILE),working)
-include $(DEVICE_PATH)/working-kernel.mk
-else ifeq ($(FROGGER_KERNEL_PROFILE),source)
 TARGET_KERNEL_SOURCE := device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750
 TARGET_KERNEL_CONFIG := gki_defconfig vendor/sun_perf.config vendor/FroggerPro.config
 TARGET_KERNEL_EXT_MODULE_ROOT := device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/vendor
-TARGET_KERNEL_EXT_MODULES := qcom/opensource/mmrm-driver qcom/opensource/mm-drivers/hw_fence qcom/opensource/mm-drivers/msm_ext_display qcom/opensource/mm-drivers/sync_fence qcom/opensource/securemsm-kernel qcom/opensource/audio-kernel qcom/opensource/synx-kernel qcom/opensource/display-drivers qcom/opensource/graphics-kernel qcom/opensource/touch-drivers qcom/opensource/dsp-kernel qcom/opensource/video-driver qcom/opensource/camera-kernel qcom/opensource/data-kernel/drivers/smem-mailbox qcom/opensource/wlan/platform qcom/opensource/bt-kernel qcom/opensource/datarmnet-ext/mem qcom/opensource/dataipa/drivers/platform/msm qcom/opensource/datarmnet/core qcom/opensource/datarmnet-ext/sch qcom/opensource/datarmnet-ext/aps qcom/opensource/datarmnet-ext/offload qcom/opensource/datarmnet-ext/perf_tether qcom/opensource/datarmnet-ext/shs qcom/opensource/datarmnet-ext/perf qcom/opensource/datarmnet-ext/wlan qcom/opensource/wlan/qcacld-3.0
+TARGET_KERNEL_EXT_MODULES := qcom/opensource/mmrm-driver qcom/opensource/mm-drivers/hw_fence qcom/opensource/mm-drivers/msm_ext_display qcom/opensource/mm-drivers/sync_fence qcom/opensource/securemsm-kernel qcom/opensource/audio-kernel qcom/opensource/synx-kernel qcom/opensource/display-drivers qcom/opensource/graphics-kernel qcom/opensource/touch-drivers qcom/opensource/dsp-kernel qcom/opensource/video-driver qcom/opensource/camera-kernel qcom/opensource/data-kernel/drivers/smem-mailbox qcom/opensource/wlan/platform qcom/opensource/bt-kernel qcom/opensource/datarmnet-ext/mem qcom/opensource/dataipa/drivers/platform/msm qcom/opensource/datarmnet/core qcom/opensource/datarmnet-ext/sch qcom/opensource/datarmnet-ext/aps qcom/opensource/datarmnet-ext/offload qcom/opensource/datarmnet-ext/perf_tether qcom/opensource/datarmnet-ext/shs qcom/opensource/datarmnet-ext/perf qcom/opensource/datarmnet-ext/wlan qcom/opensource/wlan/qcacld-3.0 qcom/opensource/stm-nfc-ese qcom/opensource/spu-kernel qcom/opensource/eva-kernel
 
 # Match the OEM project define used by build.config.nothing.FroggerPro.
 TARGET_KERNEL_ADDITIONAL_FLAGS += NT_PROJECT=FroggerPro
+
+# Inject per-module CONFIG_* for Qualcomm ext modules (passed via kernel.mk).
+BOARD_KERNEL_EXTRA_MAKE_FLAGS += \
+    CONFIG_MSM_BT_POWER=m \
+    CONFIG_BTFM_CODEC=m \
+    CONFIG_BTFM_SWR=m \
+    CONFIG_SLIM_BTFM_CODEC=m \
+    CONFIG_I2C_RTC6226_QCA=m \
+    CONFIG_MSM_TOUCH=m \
+    CONFIG_TOUCH_FOCALTECH=y \
+    CONFIG_DISPLAY_BUILD=m \
+    CONFIG_DRM_MSM=y \
+    CONFIG_DRM_MSM_SDE=y \
+    CONFIG_DRM_MSM_DSI=y \
+    CONFIG_DRM_MSM_DP=y \
+    CONFIG_DRM_MSM_DP_MST=y \
+    CONFIG_DRM_MSM_REGISTER_LOGGING=y \
+    CONFIG_DRM_SDE_WB=y \
+    CONFIG_DRM_SDE_VM=y \
+    CONFIG_DRM_SDE_CESTA=y \
+    CONFIG_DSI_PARSER=y \
+    CONFIG_QCOM_MDSS_PLL=y \
+    CONFIG_QCOM_SPEC_SYNC=y \
+    CONFIG_QCOM_WCD939X_I2C=y \
+    CONFIG_QTI_HW_FENCE=y \
+    CONFIG_MSM_MMRM=y \
+    CONFIG_SMMU_PROXY=y \
+    CONFIG_SYNC_FILE=y \
+    CONFIG_AUDIO_BTFM_PROXY=m \
+    CONFIG_AUDIO_PKT_ION=m \
+    CONFIG_AUDIO_PKT=m \
+    CONFIG_AUDIO_PRM=m \
+    CONFIG_DIGITAL_CDC_RSC_MGR=m \
+    CONFIG_LPASS_BT_SWR=m \
+    CONFIG_LPASS_CDC_RX_MACRO=m \
+    CONFIG_LPASS_CDC_TX_MACRO=m \
+    CONFIG_LPASS_CDC_VA_MACRO=m \
+    CONFIG_LPASS_CDC_WSA2_MACRO=m \
+    CONFIG_LPASS_CDC_WSA_MACRO=m \
+    CONFIG_MSM_ADSP_LOADER=m \
+    CONFIG_MSM_CDC_PINCTRL=m \
+    CONFIG_MSM_EXT_DISPLAY=y \
+    CONFIG_MSM_QDSP6_GPR_RPMSG=m \
+    CONFIG_MSM_QDSP6_NOTIFIER=m \
+    CONFIG_MSM_QDSP6_PDR=m \
+    CONFIG_MSM_QDSP6_SSR=m \
+    CONFIG_PINCTRL_LPI=m \
+    CONFIG_SND_EVENT=m \
+    CONFIG_SND_SOC_AW882XX=m \
+    CONFIG_SND_SOC_LPASS_CDC=m \
+    CONFIG_SND_SOC_MSM_HDMI_CODEC_RX=m \
+    CONFIG_SND_SOC_MSM_QDSP6V2_INTF=m \
+    CONFIG_SND_SOC_MSM_STUB=m \
+    CONFIG_SND_SOC_QMP=m \
+    CONFIG_SND_SOC_SUN=m \
+    CONFIG_SND_SOC_SWR_DMIC=m \
+    CONFIG_SND_SOC_TFA98XX=m \
+    CONFIG_SND_SOC_WCD9378=m \
+    CONFIG_SND_SOC_WCD9378_SLAVE=m \
+    CONFIG_SND_SOC_WCD938X=m \
+    CONFIG_SND_SOC_WCD938X_SLAVE=m \
+    CONFIG_SND_SOC_WCD939X=m \
+    CONFIG_SND_SOC_WCD939X_SLAVE=m \
+    CONFIG_SND_SOC_WCD9XXX_V2=m \
+    CONFIG_SND_SOC_WCD_IRQ=m \
+    CONFIG_SND_SOC_WCD_MBHC_ADC=m \
+    CONFIG_SND_SOC_WCD_MBHC=m \
+    CONFIG_SND_SOC_WSA883X=m \
+    CONFIG_SND_SOC_WSA884X=m \
+    CONFIG_SND_SWR_HAPTICS=m \
+    CONFIG_SOUNDWIRE=m \
+    CONFIG_SOUNDWIRE_MSTR_CTRL=m \
+    CONFIG_SPF_CORE=m \
+    CONFIG_SWRM_VER_2P0=m \
+    CONFIG_WCD9XXX_CODEC_CORE_V2=m \
+    CONFIG_MSM_SPCOM=m \
+    CONFIG_MSM_SPSS_UTILS=m \
+    CONFIG_MSM_EVA=m \
+    SPU_ROOT=$(abspath $(TARGET_KERNEL_SOURCE)/vendor/qcom/opensource/spu-kernel) \
+    EVA_ROOT=$(abspath $(TARGET_KERNEL_SOURCE)/vendor/qcom/opensource/eva-kernel) \
+    KCFLAGS=-I$(abspath $(TARGET_KERNEL_SOURCE)/vendor/qcom/opensource/mm-drivers/msm_ext_display/include)
+
+BOARD_KERNEL_EXTRA_MAKE_FLAGS += KBUILD_EXTRA=CHIP_NAME=qca6750
+
 BOARD_USES_VENDOR_DLKMIMAGE := true
 BOARD_USES_SYSTEM_DLKMIMAGE := true
 
 include $(DEVICE_PATH)/kernel-modules.mk
-
-else
-$(error Unknown FROGGER_KERNEL_PROFILE $(FROGGER_KERNEL_PROFILE))
-endif
 
 # Physical partition sizes
 BOARD_BOOTIMAGE_PARTITION_SIZE := 100663296
@@ -75,7 +147,15 @@ BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 100663296
 BOARD_PVMFWIMAGE_PARTITION_SIZE := 1048576
 AB_OTA_PARTITIONS += pvmfw
 BOARD_DTBOIMG_PARTITION_SIZE := 52428800
-BOARD_PREBUILT_DTBOIMAGE ?= $(DEVICE_PATH)/prebuilts/dtbo.img
+
+# Build and merge the kera DTB/DTBO with techpack devicetrees from source.
+BOARD_USES_QCOM_MERGE_DTBS_SCRIPT := true
+BOARD_KERNEL_SEPARATED_DTBO := true
+BOARD_PREBUILT_DTBOIMAGE := $(PRODUCT_OUT)/dtbo-pre.img
+BOARD_CUSTOM_DTBIMG_MK := $(DEVICE_PATH)/dt_image.mk
+TARGET_KERNEL_DTB := dtbs
+TARGET_MERGE_DTBS_WILDCARD := *
+TARGET_MERGE_DTBOS_WILDCARD := *
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 104857600
 
 # Stock recovery is a separate ramdisk-only image
@@ -137,9 +217,11 @@ ODM_MANIFEST_SKUS += JPN
 ODM_MANIFEST_JPN_FILES += vendor/nothing/FroggerPro/proprietary/odm/etc/vintf/manifest_JPN.xml
 DEVICE_MANIFEST_SKUS += kera sun tuna
 # Device-owned SKU manifests let assemble_vintf inject BOARD_SEPOLICY_VERS.
-DEVICE_MANIFEST_KERA_FILES += $(DEVICE_PATH)/vintf/manifest_kera.xml
-DEVICE_MANIFEST_SUN_FILES += $(DEVICE_PATH)/vintf/manifest_sun.xml
-DEVICE_MANIFEST_TUNA_FILES += $(DEVICE_PATH)/vintf/manifest_tuna.xml
+# Note: libvintf skips /vendor/etc/vintf/manifest.xml whenever manifest_<sku>.xml
+# exists, so power.xml must be merged into every SKU manifest too.
+DEVICE_MANIFEST_KERA_FILES += $(DEVICE_PATH)/vintf/manifest_kera.xml $(DEVICE_PATH)/vintf/power.xml
+DEVICE_MANIFEST_SUN_FILES += $(DEVICE_PATH)/vintf/manifest_sun.xml $(DEVICE_PATH)/vintf/power.xml
+DEVICE_MANIFEST_TUNA_FILES += $(DEVICE_PATH)/vintf/manifest_tuna.xml $(DEVICE_PATH)/vintf/power.xml
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/vintf/power.xml
 
 # Missing Images & Partitions Filesystems
@@ -165,9 +247,9 @@ include device/qcom/sepolicy/SEPolicy.mk
 include device/qcom/sepolicy_vndr/SEPolicy.mk
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/private
-BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/crdroid/vendor
-SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/crdroid/private
-SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/crdroid/public
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/kaeru/vendor
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/kaeru/private
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/kaeru/public
 include device/lineage/sepolicy/libperfmgr/sepolicy.mk
 
 # Wi-Fi
@@ -328,8 +410,8 @@ BOARD_AVB_BOOT_KEY_PATH := $(BOARD_AVB_KEY_PATH)
 BOARD_AVB_BOOT_ALGORITHM := $(BOARD_AVB_ALGORITHM)
 BOARD_AVB_BOOT_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
 BOARD_AVB_BOOT_ROLLBACK_INDEX_LOCATION := 3
-BOOT_OS_VERSION := 16
-INIT_BOOT_OS_VERSION := 16
+BOOT_OS_VERSION := 17
+INIT_BOOT_OS_VERSION := 17
 BOOT_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 BOARD_AVB_RECOVERY_KEY_PATH := $(BOARD_AVB_KEY_PATH)
 BOARD_AVB_RECOVERY_ALGORITHM := $(BOARD_AVB_ALGORITHM)
@@ -365,6 +447,10 @@ BOARD_BOOTCONFIG += \
     androidboot.hardware=qcom \
     androidboot.load_modules_parallel=true \
     androidboot.usbcontroller=a600000.dwc3 \
+    androidboot.serialconsole=0 \
+    androidboot.memcg=1 \
+    androidboot.hypervisor.protected_vm.supported=true \
+    androidboot.vendor.qspa=true \
     androidboot.product.vendor.sku=kera
 VENDOR_SECURITY_PATCH := 2026-04-05
 
@@ -376,3 +462,9 @@ SOONG_CONFIG_froggerpro_stock_audio_core := $(FROGGER_USE_STOCK_AUDIO_CORE)
 
 # Keep display userspace ABI paired with the preserved proprietary extension.
 $(call soong_config_set_bool,froggerpro,preserved_display,true)
+
+# Allow video-driver techpack to create in-tree symlinks/generated headers during module build.
+DEVICE_SRC_DIR_RW_ALLOWLIST += $(abspath device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/vendor/qcom/opensource/video-driver)
+
+# Require every module in the load lists to be built from source.
+BOARD_KERNEL_MODULES_LOAD_ALLOW_MISSING := false

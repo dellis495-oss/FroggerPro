@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FroggerPro override of vendor/codeaurora/telephony/qti-utils/qti_telephony_utils.xml.
+     Adds nt-telephony-interface and nt-features-stub as dependencies so the stock
+     qcrilmsgtunnel (com.qti.phone) does not crash with NoClassDefFoundError on OEM hook events. -->
+<permissions>
+    <library name="qti-telephony-utils"
+             file="/system_ext/framework/qti-telephony-utils.jar"
+             dependency="nt-telephony-interface:nt-features-stub"/>
+</permissions>
